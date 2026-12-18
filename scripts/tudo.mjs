@@ -79,7 +79,15 @@ if (producao && !fs.existsSync(path.join(raiz, ".next", "BUILD_ID"))) {
 console.log(
   `[tudo] Subindo pega-oferta ${producao ? "(PRODUCAO)" : "(desenvolvimento)"}: Web + WhatsApp QR + Coletor 20s + Piloto Automatico...`
 );
-subir("web", "npm", ["run", producao ? "start" : "dev"], raiz);
+// Em container (EasyPanel/Docker), o proxy do host nao enxerga 127.0.0.1 de dentro do container.
+// PEGA_BIND_HOST (ex.: 0.0.0.0) troca o bind sem mexer nos scripts do package.json nem no
+// comportamento padrao de quem roda local (sem a env var, continua igual: 127.0.0.1).
+const bindHost = (process.env.PEGA_BIND_HOST || "").trim();
+if (bindHost) {
+  subir("web", "npx", ["next", producao ? "start" : "dev", "-H", bindHost], raiz);
+} else {
+  subir("web", "npm", ["run", producao ? "start" : "dev"], raiz);
+}
 
 // No Mac, o computador dormindo derruba o WhatsApp e para tudo. Enquanto o pega estiver rodando,
 // o caffeinate impede o Mac de dormir sozinho (a tela ainda apaga). PEGA_DEIXAR_DORMIR=1 desliga.
